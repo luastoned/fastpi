@@ -21,15 +21,15 @@
     "dev": "tsx watch src/app.ts"
   },
   "dependencies": {
-    "fastify": "^5.2.1",
-    "fastify-plugin": "^5.0.1",
-    "std-kit": "^2.3.1"
+    "fastify": "^5.6.1",
+    "fastify-plugin": "^5.1.0",
+    "std-kit": "^2.4.1"
   },
   "devDependencies": {
-    "@biomejs/biome": "^1.9.4",
-    "@types/node": "^22.13.9",
-    "esbuild": "^0.25.0",
-    "tsx": "^4.19.3",
-    "typescript": "^5.8.2"
+    "@biomejs/biome": "^2.2.5",
+    "@types/node": "^24.6.2",
+    "esbuild": "^0.25.10",
+    "tsx": "^4.20.6",
+    "typescript": "^5.9.3"
   }
 }
