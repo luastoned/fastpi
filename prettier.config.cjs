@@ -1,6 +1,6 @@
 const config = {
   semi: true,
-  printWidth: 160,
+  printWidth: 128,
   singleQuote: true,
   arrowParens: 'always',
   trailingComma: 'all',
