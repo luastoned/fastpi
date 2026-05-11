@@ -1,10 +1,22 @@
 {
   "$schema": "./node_modules/oxfmt/configuration_schema.json",
-  "semi": true,
+  "ignorePatterns": ["/build", "/coverage", "/dist", "/node_modules"],
   "printWidth": 160,
-  "singleQuote": true,
+  "tabWidth": 2,
+  "useTabs": false,
+  "insertFinalNewline": true,
   "arrowParens": "always",
+  "semi": true,
+  "singleQuote": true,
   "trailingComma": "all",
-  "sortPackageJson": false,
-  "ignorePatterns": []
+  "sortImports": {
+    "groups": ["builtin", "external", "internal", ["parent", "sibling", "index"], "style", "unknown"],
+    "newlinesBetween": true
+  },
+  "jsdoc": {
+    "commentLineStrategy": "multiline",
+    "lineWrappingStyle": "balance",
+    "preferCodeFences": true
+  },
+  "sortPackageJson": false
 }

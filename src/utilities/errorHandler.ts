@@ -1,5 +1,5 @@
-import { logError } from './logger';
 import type { StopApp } from './gracefulShutdown';
+import { logError } from './logger';
 
 export function setupGlobalErrorHandlers(stopApp: StopApp): void {
   let shuttingDown = false;

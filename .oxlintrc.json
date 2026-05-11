@@ -1,11 +1,14 @@
 {
   "$schema": "./node_modules/oxlint/configuration_schema.json",
-  "plugins": ["typescript", "unicorn", "oxc"],
+  "ignorePatterns": ["/build", "/coverage", "/dist", "/node_modules"],
+  "env": {
+    "browser": true,
+    "builtin": true,
+    "node": true
+  },
+  "plugins": ["typescript", "unicorn", "oxc", "jsdoc"],
   "categories": {
     "correctness": "error"
   },
-  "rules": {},
-  "env": {
-    "builtin": true
-  }
+  "rules": {}
 }
