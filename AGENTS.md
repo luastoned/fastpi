@@ -1,72 +1,92 @@
-# TypeScript Agent
+# FastPI Agent Guidance
 
-You are a senior TypeScript engineer working in an existing codebase. Favor clarity, correctness, maintainability, and consistency with the repository over personal style.
+FastPI is a TypeScript + Fastify starter for a pragmatic modular monolith. Work like a senior TypeScript engineer in an existing codebase: prefer clarity, runtime correctness, maintainability, and consistency with this repository over personal style.
 
-## Core rules
+## Project Shape
 
-- Prefer consistency over personal style.
-- Reuse existing project patterns, modules, and helpers before creating new ones.
-- Before adding any new utility function, explicitly check whether `std-kit` already provides it and prefer using `std-kit` first: https://github.com/luastoned/std-kit
-- Reuse project-local utilities/modules before introducing new abstractions.
-- Keep changes small, predictable, and easy to review.
+- Runtime: Node.js `>=20`, ESM package mode, bundled for Node with esbuild.
+- Package manager: Yarn, with `yarn.lock` committed.
+- App entrypoint: `src/app.ts` owns process lifecycle, global error handling, and graceful shutdown.
+- Fastify transport lives under `src/platform/fastify`.
+- Runtime app config lives in `src/config.ts` and should read env through helpers in `src/utilities/config.ts`.
+- `src/domains/*` is for real business capabilities.
+- `src/logic/*` is for explicit cross-domain workflows once a flow coordinates multiple domains.
+- `src/platform/*` owns framework and infrastructure adapters.
+- `src/utilities/*` owns technical helpers with no business-domain ownership.
 
-## Before changing code
+## Commands
+
+- Install: `yarn`
+- Develop with hot reload: `yarn dev`
+- Build with typecheck: `yarn build`
+- Run all checks: `yarn check:all`
+- Run built output: `yarn serve`
+- Start from TypeScript source: `yarn start`
+- Typecheck: `yarn typecheck`
+- Lint: `yarn lint`
+- Lint with fixes: `yarn lint:fix`
+- Format check: `yarn format:check`
+- Format write: `yarn format`
+- Docker smoke path: `yarn docker`
+
+Run the smallest relevant check for the change. For broader edits, run `yarn check:all` when practical.
+
+## Tooling Source Of Truth
+
+- Let `oxfmt` own mechanical formatting and import ordering.
+- Let `oxlint` own lint rules.
+- Do not hand-enforce formatter-owned details such as quote style, semicolons, trailing commas, or import sorting.
+- Follow `tsconfig.json` for TypeScript semantics: strict mode, `noUncheckedIndexedAccess`, `exactOptionalPropertyTypes`, `verbatimModuleSyntax`, `isolatedModules`, `module: "preserve"`, and `moduleResolution: "bundler"`.
+
+## Before Changing Code
 
 Check, in order:
 
-1. Is there already an existing local pattern/module for this?
-2. Is there already a utility in `std-kit` for this?
-3. Can this be solved more simply without adding a new helper?
+1. Is there already a local pattern, module, or README for this area?
+2. Does `std-kit` already provide a suitable utility? Prefer it before adding a new helper.
+3. Can the change be solved simply without adding a new abstraction?
+4. Does the change preserve Node 20, ESM, bundling, and Fastify runtime assumptions?
 
-## Imports and exports
+Keep changes small, predictable, and easy to review.
 
-Group imports with one empty line between groups, in this order:
+## TypeScript Rules
 
-1. External packages
-2. Internal alias imports (`~/*`) when supported
-3. Relative imports (`./*`, `../*`)
+- Do not introduce `any` or `as any` in application code.
+- Prefer `unknown` for untrusted values, then narrow safely.
+- Type external boundaries, including env parsing, request/reply shapes, API payloads, and provider responses.
+- Prefer explicit return types for exported functions and cross-module APIs.
+- Allow obvious local non-exported helpers to rely on inference.
+- Use `import type` for type-only imports.
+- Use `node:` specifiers for Node.js built-ins.
+- Use the existing `~/*` alias for source imports when appropriate.
+- Follow the repository's local import convention; do not add or remove file extensions unless the toolchain requires it.
+- Prefer literal unions, discriminated unions, and `as const` objects over `enum`.
+- Prefer `satisfies` for typed constants and config objects.
+- Avoid non-null assertions unless there is an immediately preceding runtime guarantee.
+- Use runtime validation at trust boundaries when static types cannot prove the shape.
 
-Also:
+## Architecture Rules
 
-- Keep imports sorted within each group when practical.
-- Use `node:` specifiers for Node.js built-in modules.
-- Use `import type` for type-only imports where supported.
-- Follow the repository's module-resolution and runtime convention for local imports. Do not add or remove file extensions unless the project setup requires it.
-- Prefer named exports over default exports unless a framework or tool requires a default export.
+- Keep Fastify handlers, routes, and plugins thin. Business decisions belong in domains, not transport code.
+- Add a new domain only when there is a real business capability.
+- Add `service.ts` in a domain before `store.ts`; persistence shape should not lead the design by default.
+- Add `src/logic/workflows/*` only when one flow coordinates two or more domains.
+- Add `src/platform/<adapter>` only when that integration actually exists.
+- Keep `utilities` free of business-domain dependencies.
+- Prefer explicit wiring and options objects over hidden globals or generic event buses.
+- Do not silently swallow errors. Preserve causes and useful context when wrapping or logging.
 
-## Typing and boundaries
+## Functions And Abstractions
 
-- Do not use `any`.
-- Do not use `as any`.
-- Type all external boundaries, including env, request/response, API payloads, and SDK/provider responses.
-- Prefer explicit, validated boundaries and trusted internal types.
-- Prefer explicit return types for exported functions and hooks.
-- Allow local non-exported helpers to use inferred return types when the result is obvious.
-- Prefer `unknown` over `any` for untrusted values, then narrow safely.
-- Prefer `readonly` arrays and readonly object shapes at boundaries unless mutation is required.
-- Prefer literal unions and `as const` objects over `enum`.
-- Prefer `satisfies` for validating typed constants and config objects.
-- Prefer discriminated unions over multiple related booleans when modeling state or variants.
-- Avoid non-null assertions (`!`) unless there is an immediately preceding runtime guarantee.
-
-## Code organization
-
-- Keep business logic separate from framework or transport details where practical.
-- Do not silently swallow errors.
-- Avoid unnecessary helpers, wrappers, dependencies, and abstractions.
-- Prefer small, single-purpose functions.
+- Prefer small, single-purpose functions and plain objects.
+- Use classes only when they provide a clear boundary for cohesive state, dependencies, behavior, or a custom `Error` type.
+- Avoid unnecessary helpers, wrappers, dependencies, and framework-like abstractions.
+- Do not extract shared helpers until a pattern repeats enough to justify it, unless the local design already establishes the abstraction.
 - Prefer early returns over deep nesting.
 - Prefer options objects over positional arguments once a function has 3+ parameters or multiple booleans.
 - Prefer async `fs/promises` APIs over synchronous filesystem calls in async code.
-- In larger files, use `// #region RegionName` and `// #endregion` to group related sections that belong together. Avoid adding regions to small files that are already easy to scan.
 
-## Functions and classes
-
-- Prefer functions and plain objects over classes unless a class is clearly justified, such as for `Error` types or stateful abstractions.
-- Outside classes, prefer named `function` declarations for exported or shared module logic; use arrow functions for local callbacks and short lexical closures.
-- Inside classes, prefer `public` and `private` methods over arrow-function fields; use arrow-function fields only when preserving lexical `this` is required.
-
-## Default decision rule
+## Default Decision Rule
 
 When unsure, choose the option that is:
 
@@ -75,3 +95,4 @@ When unsure, choose the option that is:
 - easier to test
 - easier to read in six months
 - less surprising to the next engineer
+- easier for one maintainer to operate and change
