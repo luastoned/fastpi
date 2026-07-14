@@ -1,20 +1,29 @@
+import type { FastifyInstance } from 'fastify';
+
+import { APP_SHUTDOWN_TIMEOUT } from '~/config';
 import { startServer, stopServer } from '~/platform/fastify';
-import { setupGlobalErrorHandlers } from '~/utilities/errorHandler';
-import { setupGracefulShutdown } from '~/utilities/gracefulShutdown';
+import { setupShutdownHandlers } from '~/utilities/gracefulShutdown';
 import { logError } from '~/utilities/logger';
 
+let server: FastifyInstance | null = null;
+
 async function startApp(): Promise<void> {
-  await startServer();
+  server = await startServer();
 }
 
 async function stopApp(): Promise<void> {
-  await stopServer().catch((error: unknown) => {
-    logError('[app] stopServer error', error);
-  });
+  if (!server) {
+    return;
+  }
+
+  await stopServer(server);
+  server = null;
 }
 
-setupGlobalErrorHandlers(stopApp);
-setupGracefulShutdown(stopApp);
+setupShutdownHandlers({
+  shutdownTimeoutMs: APP_SHUTDOWN_TIMEOUT,
+  stopApp,
+});
 
 startApp().catch((error: unknown) => {
   logError('[app] failed to start application', error);

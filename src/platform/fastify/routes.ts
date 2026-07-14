@@ -38,8 +38,13 @@ const registerRootRoutes: FastifyPluginAsync = async (server) => {
 };
 
 export const registerRoutes: FastifyPluginAsync = async (server) => {
-  server.setNotFoundHandler(async (_request, reply) => {
-    return reply.notFound('Route not found');
+  server.setNotFoundHandler(async (request, reply) => {
+    return reply.error({
+      code: 'NOT_FOUND',
+      details: { requestId: request.id },
+      message: 'Route not found',
+      statusCode: 404,
+    });
   });
 
   await server.register(registerRootRoutes);

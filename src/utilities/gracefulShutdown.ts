@@ -1,36 +1,69 @@
-import { APP_SHUTDOWN_TIMEOUT } from '~/config';
-
 import { logError, logInfo } from './logger';
 
 export type StopApp = () => Promise<void>;
 
-export function setupGracefulShutdown(stopApp: StopApp): void {
-  let shutdownStarted = false;
+interface ShutdownHandlersOptions {
+  shutdownTimeoutMs: number;
+  stopApp: StopApp;
+}
 
-  const handleSignal = (signal: NodeJS.Signals) => async (): Promise<void> => {
-    if (shutdownStarted) {
-      return;
-    }
+interface ShutdownRequest {
+  exitCode: number;
+  label: string;
+  reason?: unknown;
+}
 
-    shutdownStarted = true;
-    logInfo(`[process] received ${signal}, shutting down`);
+export function setupShutdownHandlers(options: ShutdownHandlersOptions): void {
+  const { shutdownTimeoutMs, stopApp } = options;
+  let shutdownPromise: Promise<void> | null = null;
 
+  async function shutdown(): Promise<void> {
     const timeout = setTimeout(() => {
-      logError(`[process] shutdown timed out after ${APP_SHUTDOWN_TIMEOUT}ms`);
+      logError(`[process] shutdown timed out after ${shutdownTimeoutMs}ms`);
       process.exit(1);
-    }, APP_SHUTDOWN_TIMEOUT);
+    }, shutdownTimeoutMs);
 
     timeout.unref();
 
     try {
       await stopApp();
-      process.exit(0);
     } catch (error) {
-      logError('[process] graceful shutdown failed', error);
-      process.exit(1);
+      logError('[process] shutdown failed', error);
+      process.exitCode = 1;
+    } finally {
+      clearTimeout(timeout);
     }
-  };
 
-  process.once('SIGINT', handleSignal('SIGINT'));
-  process.once('SIGTERM', handleSignal('SIGTERM'));
+    process.exit(process.exitCode ?? 0);
+  }
+
+  function requestShutdown(request: ShutdownRequest): void {
+    const { exitCode, label, reason } = request;
+
+    if (exitCode === 0) {
+      logInfo(`[process] ${label}, shutting down`);
+    } else {
+      logError(`[process] ${label}`, reason);
+    }
+
+    const currentExitCode = typeof process.exitCode === 'number' ? process.exitCode : 0;
+    process.exitCode = Math.max(currentExitCode, exitCode);
+    shutdownPromise ??= shutdown();
+  }
+
+  process.once('SIGINT', () => {
+    requestShutdown({ exitCode: 0, label: 'received SIGINT' });
+  });
+
+  process.once('SIGTERM', () => {
+    requestShutdown({ exitCode: 0, label: 'received SIGTERM' });
+  });
+
+  process.once('uncaughtException', (error) => {
+    requestShutdown({ exitCode: 1, label: 'uncaughtException', reason: error });
+  });
+
+  process.once('unhandledRejection', (reason) => {
+    requestShutdown({ exitCode: 1, label: 'unhandledRejection', reason });
+  });
 }

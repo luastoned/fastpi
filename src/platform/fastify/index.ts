@@ -3,7 +3,7 @@ import fastify from 'fastify';
 import type { FastifyInstance, FastifyReply, FastifyRequest, FastifyServerOptions } from 'fastify';
 
 import { APP_HOST, APP_PORT } from '~/config';
-import { appLogger, logInfo } from '~/utilities/logger';
+import { appLogger, logError, logInfo } from '~/utilities/logger';
 
 import { responseEnvelopePlugin } from './plugins/core/responseEnvelope';
 import { responseTimePlugin } from './plugins/core/responseTime';
@@ -18,8 +18,6 @@ const serverOptions: FastifyServerOptions = {
     maxParamLength: 1024,
   },
 };
-
-let server: FastifyInstance | null = null;
 
 function getErrorCode(error: unknown): string {
   if (typeof error === 'object' && error !== null && 'code' in error && typeof error.code === 'string') {
@@ -37,7 +35,7 @@ function getErrorStatusCode(error: unknown): number {
   return 500;
 }
 
-function createServer(): FastifyInstance {
+export function buildServer(): FastifyInstance {
   const instance = fastify(serverOptions);
 
   instance.register(sensible);
@@ -47,8 +45,9 @@ function createServer(): FastifyInstance {
 
   instance.setErrorHandler((error, request, reply) => {
     const statusCode = getErrorStatusCode(error);
-    const errorCode = getErrorCode(error);
-    const message = error instanceof Error ? error.message : 'Internal Server Error';
+    const isServerError = statusCode >= 500;
+    const errorCode = isServerError ? 'INTERNAL_ERROR' : getErrorCode(error);
+    const message = !isServerError && error instanceof Error ? error.message : 'Internal Server Error';
 
     request.log.error(
       {
@@ -77,29 +76,20 @@ function createServer(): FastifyInstance {
 }
 
 export async function startServer(): Promise<FastifyInstance> {
-  if (server) {
-    return server;
-  }
-
-  const instance = createServer();
+  const instance = buildServer();
 
   try {
     await instance.listen({ host: APP_HOST, port: APP_PORT });
-    server = instance;
-
-    return server;
+    return instance;
   } catch (error) {
-    await instance.close().catch(() => {});
+    await instance.close().catch((closeError: unknown) => {
+      logError('[fastify] failed to close server after startup error', closeError);
+    });
     throw error;
   }
 }
 
-export async function stopServer(): Promise<void> {
-  if (!server) {
-    return;
-  }
-
+export async function stopServer(server: FastifyInstance): Promise<void> {
   await server.close();
   logInfo('[fastify] server closed');
-  server = null;
 }
