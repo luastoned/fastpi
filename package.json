@@ -1,17 +1,17 @@
 {
   "name": "fastpi",
-  "description": "A quick way to get started with Fastify using TypeScript",
   "version": "0.0.0",
-  "repository": "git@github.com:luastoned/fastpi.git",
-  "author": "Gregor Steiner <spacegregor@gmail.com>",
-  "license": "MIT",
-  "type": "module",
   "private": true,
+  "description": "A quick way to get started with Fastify using TypeScript",
+  "license": "MIT",
+  "author": "Gregor Steiner <spacegregor@gmail.com>",
+  "repository": "git@github.com:luastoned/fastpi.git",
+  "type": "module",
   "scripts": {
     "dev": "tsx watch src/app.ts",
     "build": "yarn typecheck && yarn build:bundle",
-    "build:bundle": "esbuild src/app.ts --bundle --format=esm --platform=node --target=node20 --packages=external --outdir=dist",
-    "check:all": "yarn typecheck && yarn lint && yarn format:check",
+    "build:bundle": "esbuild src/app.ts --bundle --format=esm --platform=node --target=node24 --packages=external --outdir=dist",
+    "check:all": "yarn typecheck && yarn lint && yarn format:check && yarn test",
     "lint": "oxlint",
     "lint:fix": "oxlint --fix",
     "serve": "node dist/app.js",
@@ -21,7 +21,8 @@
     "docker:run": "docker run --rm --name fastpi -p 42000:42000 -it fastpi",
     "format": "oxfmt",
     "format:check": "oxfmt --check",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "test": "APP_ENVIRONMENT=test tsx --test src/*.test.ts src/platform/fastify/*.test.ts src/utilities/*.test.ts"
   },
   "dependencies": {
     "@fastify/sensible": "^6.0.4",
@@ -43,6 +44,6 @@
     "light-my-request": "^6.6.0"
   },
   "engines": {
-    "node": ">=20.0.0"
+    "node": ">=24.0.0"
   }
 }

@@ -1,4 +1,4 @@
-import type { FastifyInstance, FastifyPluginOptions } from 'fastify';
+import type { FastifyInstance } from 'fastify';
 import makePlugin from 'fastify-plugin';
 
 declare module 'fastify' {
@@ -8,7 +8,7 @@ declare module 'fastify' {
 }
 
 export const responseTimePlugin = makePlugin(
-  async (server: FastifyInstance, _options: FastifyPluginOptions = {}) => {
+  async (server: FastifyInstance) => {
     server.decorateRequest('responseTimeStartNs');
 
     server.addHook('onRequest', async (request) => {
@@ -29,5 +29,5 @@ export const responseTimePlugin = makePlugin(
       return payload;
     });
   },
-  { name: 'responseTime' },
+  { name: 'responseTime', fastify: '5.x' },
 );

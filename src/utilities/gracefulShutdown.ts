@@ -23,18 +23,15 @@ export function setupShutdownHandlers(options: ShutdownHandlersOptions): void {
       process.exit(1);
     }, shutdownTimeoutMs);
 
-    timeout.unref();
-
     try {
       await stopApp();
     } catch (error) {
       logError('[process] shutdown failed', error);
       process.exitCode = 1;
     } finally {
-      clearTimeout(timeout);
+      // Allow natural exit and pending output to drain, but bound any remaining handles.
+      timeout.unref();
     }
-
-    process.exit(process.exitCode ?? 0);
   }
 
   function requestShutdown(request: ShutdownRequest): void {

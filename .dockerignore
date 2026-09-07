@@ -1,1 +1,11 @@
 **/node_modules
+.git
+.github
+.codex
+.agents
+**/.env
+**/.env.*
+dist
+build
+coverage
+**/*.log

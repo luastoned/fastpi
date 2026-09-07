@@ -31,21 +31,8 @@ async function readyRoute(_request: FastifyRequest, reply: FastifyReply): Promis
   });
 }
 
-const registerRootRoutes: FastifyPluginAsync = async (server) => {
+export const registerRoutes: FastifyPluginAsync = async (server) => {
   server.get('/', homeRoute);
   server.get('/health', healthRoute);
   server.get('/ready', readyRoute);
-};
-
-export const registerRoutes: FastifyPluginAsync = async (server) => {
-  server.setNotFoundHandler(async (request, reply) => {
-    return reply.error({
-      code: 'NOT_FOUND',
-      details: { requestId: request.id },
-      message: 'Route not found',
-      statusCode: 404,
-    });
-  });
-
-  await server.register(registerRootRoutes);
 };
