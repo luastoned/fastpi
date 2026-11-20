@@ -36,7 +36,6 @@ export function setupShutdownHandlers(options: ShutdownHandlersOptions): void {
 
   function requestShutdown(request: ShutdownRequest): void {
     const { exitCode, label, reason } = request;
-
     if (exitCode === 0) {
       logInfo(`[process] ${label}, shutting down`);
     } else {

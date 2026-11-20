@@ -22,8 +22,8 @@ const serverOptions: FastifyServerOptions = {
 
 export function buildServer(): FastifyInstance {
   const instance = fastify(serverOptions);
-
   registerErrorHandlers(instance);
+
   instance.addHook('onRequest', async (request: FastifyRequest, reply: FastifyReply) => {
     reply.header('x-request-id', request.id);
   });
@@ -47,6 +47,7 @@ export async function startServer(): Promise<FastifyInstance> {
     await instance.close().catch((closeError: unknown) => {
       logError('[fastify] failed to close server after startup error', closeError);
     });
+
     throw error;
   }
 }

@@ -14,7 +14,6 @@ setupShutdownHandlers({
 });
 
 const serverPromise = startServer();
-
 serverPromise.catch((error: unknown) => {
   logError('[app] failed to start application', error);
   process.exitCode = 1;
